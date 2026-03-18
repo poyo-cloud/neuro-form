@@ -1,0 +1,1434 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>神経学的所見</title>
+<style>
+:root {
+  --bg: #f8f7f4;
+  --surface: #ffffff;
+  --surface2: #f3f1ee;
+  --surface3: #ebe8e3;
+  --border: #d8d4ce;
+  --border2: #c8c3bc;
+  --text: #1a1714;
+  --text2: #5c5750;
+  --text3: #8c877f;
+  --ok-bg: #e8f5e9; --ok-border: #66bb6a; --ok-text: #1b5e20;
+  --ab-bg: #ffebee; --ab-border: #ef5350; --ab-text: #7f0000;
+  --warn-bg: #fff9c4; --warn-border: #f9a825; --warn-text: #7c4300;
+  --info-bg: #e3f2fd; --info-border: #42a5f5; --info-text: #0d47a1;
+  --accent: #5b6fa8;
+  --radius: 6px;
+  --radius-lg: 10px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Hiragino Kaku Gothic Pro', 'Meiryo', sans-serif; background: var(--bg); color: var(--text); font-size: 16px; }
+select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center; padding-right: 22px !important; cursor: pointer; font-family: inherit; }
+input, textarea, select { font-family: inherit; font-size: 16px; }
+button { font-family: inherit; cursor: pointer; }
+
+/* Layout */
+#header { background: var(--accent); color: #fff; padding: 10px 14px 8px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+#header-top { display: flex; align-items: center; justify-content: space-between; }
+#header h1 { font-size: 20px; font-weight: 700; letter-spacing: .02em; }
+#header .sub { font-size: 13px; opacity: .75; margin-top: 1px; }
+#header-right { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-top: 7px; padding-top: 7px; border-top: .5px solid rgba(255,255,255,.2); }
+#main { max-width: 780px; margin: 0 auto; padding: 10px 8px 40px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 3px; flex-wrap: wrap; margin-bottom: 8px; position: sticky; top: var(--header-h, 80px); z-index: 90; background: var(--bg); padding: 6px 0 4px; }
+.tab-btn { font-size: 13px; padding: 6px 12px; border: .5px solid var(--border); border-radius: 20px; cursor: pointer; background: var(--surface); color: var(--text2); transition: all .15s; font-weight: 400; }
+.tab-btn:hover { background: var(--surface2); }
+.tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 800; font-size: 14px; }
+.tab-btn .badge { font-size: 12px; color: #ff7043; margin-left: 2px; }
+
+/* Cards */
+.card { background: var(--surface); border: .5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 8px; }
+.card-sub { font-size: 13px; font-weight: 600; padding: 4px 10px 3px; color: var(--text2); background: var(--surface2); border-bottom: .5px solid var(--border); }
+.fr { display: flex; align-items: center; padding: 5px 10px; border-bottom: .5px solid var(--border); gap: 5px; }
+.fr:last-child { border-bottom: none; }
+.fl { font-size: 14px; color: var(--text2); flex: 0 0 110px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sl { font-size: 12px; color: var(--text3); text-align: center; width: 18px; flex-shrink: 0; }
+
+/* Selects */
+select.c { font-size: 16px; padding: 5px 22px 5px 7px; border: .5px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); width: 100%; transition: border-color .1s; }
+select.c:focus { outline: none; border-color: var(--accent); }
+select.c.ok { border-color: var(--ok-border); background: var(--ok-bg); color: var(--ok-text); }
+select.c.ab { border-color: var(--ab-border); background: var(--ab-bg); color: var(--ab-text); }
+input.c { font-size: 16px; padding: 5px 7px; border: .5px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); width: 100%; }
+input.c:focus { outline: none; border-color: var(--accent); }
+
+/* MMT grid */
+.mmt-g { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; padding: 6px 10px; }
+.mmt-i label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 2px; }
+.mmt-i .mrow { display: flex; gap: 3px; }
+
+/* Summary */
+.sum-row { display: flex; font-size: 12px; padding: 4px 14px; border-bottom: .5px solid var(--border); }
+.sum-row:last-child { border-bottom: none; }
+.sum-label { color: var(--text2); flex: 0 0 180px; font-size: 14px; }
+.sum-val { color: var(--text); font-weight: 500; flex: 1; }
+
+/* VF */
+.vf-wrap { display: flex; gap: 16px; justify-content: center; padding: 10px 0; }
+.vf-eye { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.vf-eye-label { font-size: 12px; font-weight: 500; color: var(--text); }
+.dr { cursor: pointer; } .dr:hover { opacity: .75; }
+
+/* Sensory map */
+.stab2 { font-size: 14px; padding: 3px 10px; border: .5px solid var(--border); border-radius: 14px; cursor: pointer; background: var(--surface); color: var(--text2); font-weight: 400; }
+.stab2.active { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 700; }
+.sens-map-wrap { display: flex; gap: 10px; justify-content: center; }
+
+/* Buttons */
+.btn-primary { padding: 9px 20px; background: var(--accent); color: #fff; border: none; border-radius: var(--radius); font-size: 13px; font-weight: 500; transition: opacity .15s; }
+.btn-primary:hover { opacity: .85; }
+.btn-ghost { padding: 9px 16px; background: var(--surface); color: var(--text2); border: .5px solid var(--border); border-radius: var(--radius); font-size: 14px; }
+.btn-ghost:hover { background: var(--surface2); }
+.btn-back { padding: 6px 14px; background: var(--surface); color: var(--accent); border: .5px solid var(--accent); border-radius: var(--radius); font-size: 12px; font-weight: 500; }
+
+/* Coord conditional */
+.coord-sub { font-size: 14px; padding: 3px 7px; border: .5px solid var(--border); border-radius: 12px; cursor: pointer; background: var(--surface); color: var(--text2); margin-top: 3px; width: 100%; }
+.coord-sub.ab { border-color: var(--ab-border); background: var(--ab-bg); color: var(--ab-text); }
+
+/* UPDRS bar */
+.score-bar-wrap { height: 4px; background: var(--surface3); border-radius: 2px; margin: 4px 14px 6px; }
+.score-bar-inner { height: 100%; border-radius: 2px; transition: width .3s, background .3s; }
+
+/* Legend */
+.legend-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 5px 0; }
+.legend-item { display: flex; align-items: center; gap: 3px; font-size: 10px; color: var(--text2); }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+textarea { font-family: inherit; font-size: 12px; padding: 8px; border: .5px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); width: 100%; resize: vertical; min-height: 50px; }
+textarea:focus { outline: none; border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <div id="header-top">
+    <div>
+      <h1>神経学的所見</h1>
+      <div class="sub">Neurological Examination</div>
+    </div>
+    <span id="backup-status" style="font-size:13px;color:rgba(255,255,255,.65);"></span>
+  </div>
+  <div id="header-right">
+    <button class="btn-ghost" onclick="saveBackup()" style="font-size:15px;padding:5px 10px;">💾 保存</button>
+    <button class="btn-ghost" onclick="showBackupHistory()" style="font-size:15px;padding:5px 10px;">📋 履歴</button>
+    <button class="btn-ghost" onclick="showSummary()" id="btn-summary" style="font-size:15px;padding:5px 10px;">所見をまとめる</button>
+    <button class="btn-ghost" onclick="resetAll()" style="font-size:15px;padding:5px 10px;">リセット</button>
+  </div>
+</div>
+
+<div id="main">
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const MODS2 = ['touch','pain','temp'];
+const MMT_O = ["5","4","3","2","1","0"];
+const REF_O = ["↑↑","↑","N","↓","－"];
+const PATH_O = ["－","＋","評価不能"];
+const TONE_O = ["正常","亢進（痙縮）","亢進（固縮）","低下","評価不能"];
+const SENS_O = ["正常","低下","消失","評価不能"];
+
+const VF = {R:{tr:'normal',tl:'normal',br:'normal',bl:'normal',center:'normal'},L:{tr:'normal',tl:'normal',br:'normal',bl:'normal',center:'normal'}};
+const SENSST = {}; MODS2.forEach(m=>{SENSST[m]={};});
+const CY2 = {normal:'reduced',reduced:'absent',absent:'normal'};
+const CO2 = {
+  normal:  {f:'#c8e6c9',s:'#4caf50',t:'#1b5e20'},
+  reduced: {f:'#fff9c4',s:'#f9a825',t:'#7c4300'},
+  absent:  {f:'#ffcdd2',s:'#ef5350',t:'#7f0000'},
+};
+let sensMod = 'touch';
+
+const MUSCLES_UE = ["三角筋","上腕二頭筋","上腕三頭筋","手関節背屈","手関節掌屈","母指対立"];
+const MUSCLES_LE = ["腸腰筋","大腿四頭筋","ハムストリングス","前脛骨筋","腓腹筋","長母趾伸筋"];
+
+const DEFAULTS = {
+  gcs_e:"4",gcs_v:"5",gcs_m:"6",jcs:"0",orient:"保たれる",
+  pu_r:"3",pu_l:"3",
+  plr_r:"＋（迅速）",plr_l:"＋（迅速）",
+  ep_r:"正中",ep_l:"正中",
+  em_r:"制限なし",em_l:"制限なし",em_r_text:"",em_l_text:"",
+  nys_r:"なし",nys_l:"なし",nys_r_text:"",nys_l_text:"",
+  fs_r:"正常",fs_l:"正常",mj_r:"正常",mj_l:"正常",
+  ff_sh_r:"可能",ff_sh_l:"可能",ff_cl_r:"可能",ff_cl_l:"可能",ff_kk_r:"挙上",ff_kk_l:"挙上",
+  hear_r:"正常",hear_l:"正常",artic:"明瞭",swallow:"障害なし",palate:"正中挙上",
+  scm_r:"5",scm_l:"5",trap_r:"5",trap_l:"5",tongue:"正中",tongue_atr:"なし",tongue_fasc:"なし",
+  atrophy:"なし",fascic:"なし",involuntary:"なし",
+  tone_ue_r:"正常",tone_ue_l:"正常",tone_le_r:"正常",tone_le_l:"正常",
+  barre_r:"陰性",barre_l:"陰性",ming_r:"陰性",ming_l:"陰性",
+  ...Object.fromEntries([...MUSCLES_UE,...MUSCLES_LE].flatMap(m=>[[m+"_R","5"],[m+"_L","5"]])),
+  bic_r:"N",bic_l:"N",br_r:"N",br_l:"N",tri_r:"N",tri_l:"N",
+  pat_r:"N",pat_l:"N",ach_r:"N",ach_l:"N",
+  bab_r:"－",bab_l:"－",chad_r:"－",chad_l:"－",
+  trom_r:"－",trom_l:"－",hoff_r:"－",hoff_l:"－",
+  palm_r:"－",palm_l:"－",jaw:"N",
+  vib_radius_r:"",vib_radius_l:"",vib_malleolus_r:"",vib_malleolus_l:"",
+  prop_thumb_r:"正常",prop_thumb_l:"正常",prop_toe_r:"正常",prop_toe_l:"正常",
+  pares_r:"なし",pares_l:"なし",
+  fnf_r:"正常",fnf_r_dysm:"なし",fnf_r_decomp:"なし",fnf_l:"正常",fnf_l_dysm:"なし",fnf_l_decomp:"なし",
+  hks_r:"正常",hks_r_dysm:"なし",hks_r_decomp:"なし",hks_l:"正常",hks_l_dysm:"なし",hks_l_decomp:"なし",
+  pron_r:"正常",pron_l:"正常",
+  itrem_r:"なし",itrem_l:"なし",truncal:"なし",
+  sit:"安定",stand:"安定",romberg:"陰性",mann:"可能",
+  walk:"可能",gait:"正常",broadbase:"なし",spastic_g:"なし",ataxic_g:"なし",
+  steppage:"なし",festination:"なし",freezing:"なし",
+  arm_r:"正常",arm_l:"正常",turn:"正常",tandem:"可能",tiptoe:"可能",heel:"可能",
+  ortho:"なし",sweat:"なし",urine:"なし",bowel:"なし",constip:"なし",dizz:"なし",
+  u_speech:"0",u_facial:"0",
+  u_rigid_neck:"0",u_rigid_rue:"0",u_rigid_lue:"0",
+  u_rigid_rle:"0",u_rigid_lle:"0",
+  u_tap_r:"0",u_tap_l:"0",
+  u_hm_r:"0",u_hm_l:"0",
+  u_ps_r:"0",u_ps_l:"0",
+  u_toe_r:"0",u_toe_l:"0",
+  u_leg_r:"0",u_leg_l:"0",
+  u_arise:"0",u_gait:"0",u_freezing:"0",
+  u_stability:"0",u_posture:"0",u_bradykinesia:"0",
+  u_tremor_rest_rue:"0",u_tremor_rest_lue:"0",
+  u_tremor_rest_rle:"0",u_tremor_rest_lle:"0",
+  u_tremor_rest_lip:"0",
+  u_tremor_action_r:"0",u_tremor_action_l:"0",
+  u_dyskinesia:"0",
+  speech:"自然",orient2:"保たれる",attn:"正常",mem:"正常",aphasia:"なし",
+  aprax_ideomotor:"なし",aprax_ideational:"なし",aprax_limb:"なし",
+  aprax_dressing:"なし",aprax_constructional:"なし",
+  agnosia:"なし",neglect:"なし",exec:"正常",insight:"保たれる",
+};
+
+const D = {};
+Object.assign(D, DEFAULTS);
+let curTab = "cn", notes = "", summaryMemo = "", viewMode = "form";
+
+// ── helpers ──
+function clsK(k){ return D[k]===DEFAULTS[k] ? "c ok" : "c ab"; }
+function selOpts(k, opts, w){
+  const v = D[k]||"";
+  return `<select class="${clsK(k)}" data-k="${k}" style="${w?`width:${w}px`:'width:100%'}">
+    ${opts.map(o=>`<option value="${o}"${v===o?" selected":""}>${o}</option>`).join("")}
+  </select>`;
+}
+function inp(k, w, ph){
+  return `<input class="c" type="text" data-k="${k}" value="${D[k]||''}" placeholder="${ph||""}" style="width:${w||'100%'}">`;
+}
+function rowS(lbl, k, opts){
+  return `<div class="fr"><span class="fl">${lbl}</span><div style="flex:1">${selOpts(k,opts)}</div></div>`;
+}
+function row2(lbl, rk, lk, opts){
+  return `<div class="fr"><span class="fl">${lbl}</span>
+    <span class="sl">右</span><div style="flex:1">${selOpts(rk,opts)}</div>
+    <span class="sl">左</span><div style="flex:1">${selOpts(lk,opts)}</div>
+  </div>`;
+}
+function emRow(side){
+  const k=`em_${side}`, kt=`em_${side}_text`, v=D[k];
+  return `<div style="display:flex;flex-direction:column;gap:3px;flex:1;">
+    <select class="${clsK(k)}" data-k="${k}" style="width:100%">
+      ${["制限なし","制限あり","評価不能"].map(o=>`<option value="${o}"${v===o?" selected":""}>${o}</option>`).join("")}
+    </select>
+    ${v==='制限あり'?`<input class="c" type="text" data-k="${kt}" value="${D[kt]||''}" placeholder="方向・詳細" style="font-size:15px;">`:''}
+  </div>`;
+}
+function nysRow(side){
+  const k=`nys_${side}`, kt=`nys_${side}_text`, v=D[k];
+  return `<div style="display:flex;flex-direction:column;gap:3px;flex:1;">
+    <select class="${clsK(k)}" data-k="${k}" style="width:100%">
+      ${["なし","あり","評価不能"].map(o=>`<option value="${o}"${v===o?" selected":""}>${o}</option>`).join("")}
+    </select>
+    ${v==='あり'?`<input class="c" type="text" data-k="${kt}" value="${D[kt]||''}" placeholder="方向・詳細" style="font-size:15px;">`:''}
+  </div>`;
+}
+function ffRow(){
+  function item(label, kr, kl, opts){
+    const vr = D[kr]||opts[0], vl = D[kl]||opts[0];
+    const clsr = vr===opts[0]?'c ok':'c ab';
+    const clsl = vl===opts[0]?'c ok':'c ab';
+    return `<div class="fr"><span class="fl">${label}</span>
+      <span class="sl">右</span><div style="flex:1"><select class="${clsr}" data-k="${kr}" style="width:100%">${opts.map(o=>`<option value="${o}"${vr===o?" selected":""}>${o}</option>`).join("")}</select></div>
+      <span class="sl">左</span><div style="flex:1"><select class="${clsl}" data-k="${kl}" style="width:100%">${opts.map(o=>`<option value="${o}"${vl===o?" selected":""}>${o}</option>`).join("")}</select></div>
+    </div>`;
+  }
+  return item('皺寄せ','ff_sh_r','ff_sh_l',['可能','不能','評価不能'])
+       + item('閉眼',  'ff_cl_r','ff_cl_l',['可能','不能','評価不能'])
+       + item('口角',  'ff_kk_r','ff_kk_l',['挙上','下垂','評価不能']);
+}
+function coordRow2(lbl, rk, lk, showItrem){
+  function half(k){
+    const v = D[k];
+    const km = k+'_dysm', kd = k+'_decomp';
+    const ki_r = 'itrem_r', ki_l = 'itrem_l';
+    const ki = k.endsWith('_r') ? ki_r : ki_l;
+    function subRow(label, key, def){
+      const sv = D[key]||def;
+      return `<div style="display:flex;align-items:center;gap:2px;">
+        <span style="font-size:12px;color:var(--text3);flex:0 0 38px;white-space:nowrap;">${label}</span>
+        <select class="${sv===def?'c ok':'c ab'}" data-k="${key}" style="flex:1;font-size:13px;">
+          ${["なし","あり"].map(o=>`<option value="${o}"${sv===o?" selected":""}>${o}</option>`).join("")}
+        </select>
+      </div>`;
+    }
+    return `<div style="display:flex;flex-direction:column;gap:3px;flex:1;">
+      <select class="${clsK(k)}" data-k="${k}" style="width:100%">
+        ${["正常","異常","評価不能"].map(o=>`<option value="${o}"${v===o?" selected":""}>${o}</option>`).join("")}
+      </select>
+      ${v==="異常"?`<div style="display:flex;flex-direction:column;gap:2px;">
+        ${subRow('測定障害',km,'なし')}
+        ${subRow('運動分解',kd,'なし')}
+        ${showItrem?subRow('企図振戦',ki,'なし'):''}
+      </div>`:''}
+    </div>`;
+  }
+  return `<div class="fr"><span class="fl">${lbl}</span>
+    <span class="sl">右</span>${half(rk)}
+    <span class="sl">左</span>${half(lk)}
+  </div>`;
+}
+const UPDRS_OPTS = ["0","1","2","3","4"];
+
+function updrsScore(k){ return parseInt(D[k])||0; }
+function updrsTotal(){ return Object.keys(DEFAULTS).filter(k=>k.startsWith('u_')).reduce((s,k)=>s+updrsScore(k),0); }
+
+function updrsSelR(k){
+  const v=D[k]||"0";
+  const cls=v==="0"?"c ok":"c ab";
+  return `<select class="${cls}" data-k="${k}" style="width:52px;">${UPDRS_OPTS.map(o=>`<option value="${o}"${v===o?" selected":""}>${o}</option>`).join("")}</select>`;
+}
+function updrsRow(lbl, k){
+  return `<div class="fr"><span class="fl">${lbl}</span><div style="flex:1">${updrsSelR(k)}</div></div>`;
+}
+function updrsRow2(lbl, rk, lk){
+  return `<div class="fr"><span class="fl">${lbl}</span>
+    <span class="sl">右</span>${updrsSelR(rk)}
+    <span class="sl">左</span>${updrsSelR(lk)}
+  </div>`;
+}
+
+// ── VF ──
+const VFC = {
+  normal: {f:'#e8f5e9',s:'#4caf50',t:'#1b5e20'},
+  defect: {f:'#ffebee',s:'#ef5350',t:'#b71c1c'},
+};
+function vfR(d){ return d*Math.PI/180; }
+function vfQP(cx,cy,i,o,k){
+  const a={tr:{s:-90,e:0},br:{s:0,e:90},bl:{s:90,e:180},tl:{s:180,e:270}};
+  const {s,e}=a[k]; const sr=vfR(s),er=vfR(e);
+  return `M${cx+o*Math.cos(sr)},${cy+o*Math.sin(sr)} A${o},${o} 0 0 1 ${cx+o*Math.cos(er)},${cy+o*Math.sin(er)} L${cx+i*Math.cos(er)},${cy+i*Math.sin(er)} A${i},${i} 0 0 0 ${cx+i*Math.cos(sr)},${cy+i*Math.sin(sr)} Z`;
+}
+function renderVFEye(eye){
+  const st=VF[eye]; const cx=65,cy=65,i=22,o=58;
+  // 患者視点：右眼では画面右が「耳側（外側）」、画面左が「鼻側（内側）」
+  // tr=上耳側, tl=上鼻側, br=下耳側, bl=下鼻側 （右眼の場合）
+  // 左眼では逆：tr=上鼻側, tl=上耳側
+  const qs = eye==='R'
+    ? [{k:'tl',l:'上鼻側',m:-135},{k:'tr',l:'上耳側',m:-45},{k:'bl',l:'下鼻側',m:135},{k:'br',l:'下耳側',m:45}]
+    : [{k:'tl',l:'上耳側',m:-135},{k:'tr',l:'上鼻側',m:-45},{k:'bl',l:'下耳側',m:135},{k:'br',l:'下鼻側',m:45}];
+  let svg='';
+  qs.forEach(q=>{
+    const c=VFC[st[q.k]];
+    const lx=cx+(i+o)/2*Math.cos(vfR(q.m)), ly=cy+(i+o)/2*Math.sin(vfR(q.m));
+    svg+=`<path d="${vfQP(cx,cy,i,o,q.k)}" fill="${c.f}" stroke="${c.s}" stroke-width="0.8" data-vf-eye="${eye}" data-vf-q="${q.k}" style="cursor:pointer;"/>`;
+    svg+=`<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" font-size="8" fill="${c.t}" pointer-events="none">${q.l}</text>`;
+  });
+  const cc=VFC[st.center];
+  svg+=`<circle cx="${cx}" cy="${cy}" r="${i-1}" fill="${cc.f}" stroke="${cc.s}" stroke-width="0.8" data-vf-eye="${eye}" data-vf-q="center" style="cursor:pointer;"/>`;
+  svg+=`<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="8.5" fill="${cc.t}" pointer-events="none">中心</text>`;
+  svg+=`<circle cx="${cx}" cy="${cy}" r="${o+1}" fill="none" stroke="#ccc" stroke-width="0.5"/>`;
+  
+  return `<div class="vf-eye"><div class="vf-eye-label">${eye==='R'?'右眼':'左眼'}</div><svg width="195" height="195" viewBox="0 0 130 130">${svg}</svg></div>`;
+}
+function vfHtml(){
+  return `<div style="padding:8px 14px;">
+    <div style="font-size:15px;color:var(--text2);margin-bottom:8px;text-align:center;">クリックで正常/欠損を切替　※各眼の視野（患者視点）</div>
+    <div class="vf-wrap" id="vf-inner">${renderVFEye('L')}${renderVFEye('R')}</div>
+    <div class="legend-row" style="margin-top:6px;">
+      <span class="legend-item"><i class="legend-dot" style="background:#e8f5e9;border:.5px solid #4caf50;"></i>正常</span>
+      <span class="legend-item"><i class="legend-dot" style="background:#ffebee;border:.5px solid #ef5350;"></i>欠損</span>
+    </div>
+  </div>`;
+}
+function bindVF(){
+  document.querySelectorAll('[data-vf-q]').forEach(el=>el.addEventListener('click',e=>{
+    const eye=e.target.dataset.vfEye, q=e.target.dataset.vfQ;
+    VF[eye][q]=VF[eye][q]==='normal'?'defect':'normal';
+    const inner=document.getElementById("vf-inner");
+    if(inner){ inner.innerHTML=renderVFEye('L')+renderVFEye('R'); bindVF(); }
+  }));
+}
+
+// ── SENSORY MAP ──
+function se2(tag,a){ const e=document.createElementNS(NS,tag); Object.entries(a||{}).forEach(([k,v])=>e.setAttribute(k,v)); return e; }
+function sensIni(id){ MODS2.forEach(m=>{if(!SENSST[m][id])SENSST[m][id]='normal';}); }
+function sensGs(id){ return SENSST[sensMod][id]||'normal'; }
+function sensCyc(id){ SENSST[sensMod][id]=CY2[sensGs(id)]; renderSensMaps(); }
+function addSensReg(svg,id,tag,attrs,lx,ly,lbl,fs){
+  sensIni(id); const c=CO2[sensGs(id)];
+  const e=se2(tag,{...attrs,fill:c.f,stroke:c.s,'stroke-width':'0.7',class:'dr'});
+  e.addEventListener('click',()=>sensCyc(id)); svg.appendChild(e);
+  if(lbl){ const t=se2('text',{x:lx,y:ly,'text-anchor':'middle','dominant-baseline':'middle','font-size':fs||7,'fill':c.t,'pointer-events':'none','font-weight':'bold'}); t.textContent=lbl; svg.appendChild(t); }
+}
+function sensRect(svg,id,x,y,w,h,lbl,fs){ addSensReg(svg,id,'rect',{x,y,width:w,height:h,rx:3},x+w/2,y+h/2,lbl,fs); }
+function sensPath(svg,id,d,lx,ly,lbl,fs){ addSensReg(svg,id,'path',{d},lx,ly,lbl,fs||7); }
+function sensOutl(svg,d){ svg.appendChild(se2('path',{d,fill:'none',stroke:'#aaa','stroke-width':'1.1','stroke-linejoin':'round','stroke-linecap':'round','pointer-events':'none'})); }
+function sensDivL(svg,x1,y1,x2,y2){ svg.appendChild(se2('line',{x1,y1,x2,y2,stroke:'#ccc','stroke-width':'0.5','stroke-dasharray':'2,2','pointer-events':'none'})); }
+function sensTxt(svg,x,y,t,sz){ const e=se2('text',{x,y,'text-anchor':'middle','dominant-baseline':'middle','font-size':sz||6.5,'fill':'#aaa','pointer-events':'none'}); e.textContent=t; svg.appendChild(e); }
+function faceBandPath(y0,y1,side){
+  const cx=65,steps=16; const ys=[];
+  for(let i=0;i<=steps;i++) ys.push(y0+i*(y1-y0)/steps);
+  function ex(y){ const cy2=16,ry2=16,rx2=14; const t2=(y-cy2)/ry2; const v=1-t2*t2; return v<0?0:rx2*Math.sqrt(v); }
+  if(side==='R'){ let d=`M ${cx} ${y0}`; for(let i=1;i<=steps;i++){const y=ys[i];d+=` L ${(cx-ex(y)).toFixed(1)} ${y.toFixed(1)}`;} d+=` L ${cx} ${y1} Z`; return d; }
+  else { let d=`M ${cx} ${y0}`; for(let i=1;i<=steps;i++){const y=ys[i];d+=` L ${(cx+ex(y)).toFixed(1)} ${y.toFixed(1)}`;} d+=` L ${cx} ${y1} Z`; return d; }
+}
+function ellX2(y){ const cy=16,ry=16,rx=14; const t2=(y-cy)/ry; const v=1-t2*t2; return v<0?0:rx*Math.sqrt(v); }
+function buildSensBody(svg,suffix){
+  svg.innerHTML='';
+  // 顔面は左右2分割
+  sensPath(svg,`face_r_${suffix}`,faceBandPath(0,32,'R'),58,16,'右',6.5);
+  sensPath(svg,`face_l_${suffix}`,faceBandPath(0,32,'L'),72,16,'左',6.5);
+  svg.appendChild(se2('ellipse',{cx:65,cy:16,rx:14,ry:16,fill:'none',stroke:'#aaa','stroke-width':'1','pointer-events':'none'}));
+  svg.appendChild(se2('line',{x1:65,y1:0,x2:65,y2:32,stroke:'#ccc','stroke-width':'0.5','stroke-dasharray':'2,2','pointer-events':'none'}));
+
+  // 体幹（左右分割）
+  const TY=36,TH=17;
+  [['upper','上'],['mid','中'],['lower','下']].forEach(([id,lbl],i)=>{
+    const y=TY+i*TH;
+    sensRect(svg,`trunk_${id}_r_${suffix}`,44,y,21,TH,lbl,6.5);
+    sensRect(svg,`trunk_${id}_l_${suffix}`,65,y,21,TH,lbl,6.5);
+    sensDivL(svg,65,y,65,y+TH);
+  });
+
+  // 右上肢（体幹左端x=44から左へ）：幅14px
+  sensRect(svg,`arm_prox_r_${suffix}`,28,40,14,28,'近位',6);
+  sensRect(svg,`arm_dist_r_${suffix}`,28,70,14,28,'遠位',6);
+  sensRect(svg,`hand_r_${suffix}`,28,100,14,18,'手',6);
+
+  // 左上肢（体幹右端x=86から右へ）：幅14px
+  sensRect(svg,`arm_prox_l_${suffix}`,88,40,14,28,'近位',6);
+  sensRect(svg,`arm_dist_l_${suffix}`,88,70,14,28,'遠位',6);
+  sensRect(svg,`hand_l_${suffix}`,88,100,14,18,'手',6);
+
+  // 下肢
+  sensRect(svg,`thigh_r_${suffix}`,44,90,19,38,'大腿',6.5);
+  sensRect(svg,`shin_r_${suffix}`,44,130,19,34,'下腿',6.5);
+  sensRect(svg,`foot_r_${suffix}`,44,166,19,14,'足',6.5);
+  sensRect(svg,`thigh_l_${suffix}`,67,90,19,38,'大腿',6.5);
+  sensRect(svg,`shin_l_${suffix}`,67,130,19,34,'下腿',6.5);
+  sensRect(svg,`foot_l_${suffix}`,67,166,19,14,'足',6.5);
+
+  sensTxt(svg,65,33.5,'体幹',6); sensTxt(svg,35,37,'右上肢',6); sensTxt(svg,95,37,'左上肢',6);
+  sensTxt(svg,53.5,87,'右下肢',6); sensTxt(svg,76.5,87,'左下肢',6);
+
+  // アウトライン（肩幅を体幹幅に合わせる）
+  sensOutl(svg,
+    // 体幹
+    'M44,36 L86,36 L88,87 L67,89 L44,89 L42,87 Z'
+    // 右腕（体幹左端から接続）
+    +' M44,40 L42,40 L28,40 L28,118 L42,118 L42,88'
+    // 左腕（体幹右端から接続）
+    +' M86,40 L88,40 L102,40 L102,118 L88,118 L88,88'
+    // 下肢
+    +' M42,89 L44,90 L44,180 L63,182 L65,182 L67,182 L86,180 L86,90 L88,89'
+    +' M63,90 L63,182 M67,90 L67,182'
+  );
+}
+function renderSensMaps(){
+  const sf=document.getElementById('sens-f'); const sb=document.getElementById('sens-b');
+  if(sf) buildSensBody(sf,'F'); if(sb) buildSensBody(sb,'B');
+}
+function bindSens(){
+  document.querySelectorAll('[data-sm]').forEach(btn=>btn.addEventListener('click',e=>{
+    sensMod=e.target.dataset.sm;
+    document.querySelectorAll('[data-sm]').forEach(b=>b.classList.remove('active'));
+    e.target.classList.add('active');
+    renderSensMaps();
+  }));
+}
+
+// ── TABS ──
+const TABS = [
+  {id:"cn",label:"脳神経"},{id:"motor",label:"運動系"},
+  {id:"sensory",label:"感覚系"},{id:"coord",label:"協調運動"},
+  {id:"stance",label:"立位・歩行"},{id:"auto",label:"自律神経"},
+  {id:"extra",label:"錐体外路"},{id:"higher",label:"高次脳"},
+];
+
+function countAbn(tab){
+  const map={
+    cn:["gcs_e","gcs_v","gcs_m","jcs","orient","pu_r","pu_l","plr_r","plr_l","ep_r","ep_l","em_r","em_l","nys_r","nys_l","fs_r","fs_l","mj_r","mj_l","ff_sh_r","ff_sh_l","ff_cl_r","ff_cl_l","ff_kk_r","ff_kk_l","hear_r","hear_l","artic","swallow","palate","scm_r","scm_l","trap_r","trap_l","tongue","tongue_atr","tongue_fasc"],
+    motor:["atrophy","fascic","involuntary","tone_ue_r","tone_ue_l","tone_le_r","tone_le_l","barre_r","barre_l","ming_r","ming_l",...[...MUSCLES_UE,...MUSCLES_LE].flatMap(m=>[m+"_R",m+"_L"]),"bic_r","bic_l","br_r","br_l","tri_r","tri_l","pat_r","pat_l","ach_r","ach_l","bab_r","bab_l","chad_r","chad_l","trom_r","trom_l","hoff_r","hoff_l","palm_r","palm_l","jaw"],
+    sensory:["vib_radius_r","vib_radius_l","vib_malleolus_r","vib_malleolus_l","prop_thumb_r","prop_thumb_l","prop_toe_r","prop_toe_l","pares_r","pares_l"],
+    coord:["fnf_r","fnf_l","hks_r","hks_l","pron_r","pron_l","itrem_r","itrem_l","truncal"],
+    stance:["sit","stand","romberg","mann","walk","gait","broadbase","spastic_g","ataxic_g","steppage","festination","freezing","arm_r","arm_l","turn","tandem","tiptoe","heel"],
+    auto:["ortho","sweat","urine","bowel","constip","dizz"],
+    extra:Object.keys(DEFAULTS).filter(k=>k.startsWith('u_')),
+    higher:["speech","orient2","attn","mem","aphasia","aprax_ideomotor","aprax_ideational","aprax_limb","aprax_dressing","aprax_constructional","agnosia","neglect","exec","insight"],
+  };
+  let n=(map[tab]||[]).filter(k=>D[k]!==DEFAULTS[k]&&D[k]!=="").length;
+  if(tab==="cn") n+=Object.values(VF.R).filter(v=>v==='defect').length+Object.values(VF.L).filter(v=>v==='defect').length;
+  if(tab==="sensory") MODS2.forEach(m=>{Object.values(SENSST[m]).forEach(v=>{if(v!=='normal')n++;});});
+  return n;
+}
+
+// ── RENDER SECTIONS ──
+function renderCN(){ return `<div class="card"><div class="card-sub">意識</div><div class="fr"><span class="fl">GCS</span><div style="flex:1;display:flex;gap:4px;align-items:center;"><span style="font-size:15px;color:var(--text2);">E</span>${selOpts("gcs_e",["1","2","3","4"],"38px")}<span style="font-size:15px;color:var(--text2);">V</span>${selOpts("gcs_v",["1","2","3","4","5"],"38px")}<span style="font-size:15px;color:var(--text2);">M</span>${selOpts("gcs_m",["1","2","3","4","5","6"],"38px")}</div></div>${rowS("JCS","jcs",["0","I-1","I-2","I-3","II-10","II-20","II-30","III-100","III-200","III-300"])}${rowS("見当識","orient",["保たれる","障害あり","評価不能"])}<div class="card-sub">視野</div>${vfHtml()}<div class="card-sub">瞳孔・眼球</div><div class="fr"><span class="fl">瞳孔径（mm）</span><span class="sl">右</span><div style="flex:1">${inp("pu_r","60","mm")}</div><span class="sl">左</span><div style="flex:1">${inp("pu_l","60","mm")}</div></div>${row2("対光反射","plr_r","plr_l",["＋（迅速）","＋（鈍）","－（消失）","評価不能"])}${row2("眼位","ep_r","ep_l",["正中","偏位あり","評価不能"])}<div class="fr"><span class="fl">眼球運動</span><span class="sl">右</span>${emRow("r")}<span class="sl">左</span>${emRow("l")}</div><div class="fr"><span class="fl">眼振</span><span class="sl">右</span>${nysRow("r")}<span class="sl">左</span>${nysRow("l")}</div><div class="card-sub">顔面</div>${row2("顔面感覚","fs_r","fs_l",["正常","低下","消失","評価不能"])}${row2("咬筋筋力","mj_r","mj_l",["正常","低下","評価不能"])}${ffRow()}<div class="card-sub">その他脳神経</div>${row2("聴力","hear_r","hear_l",["正常","低下","消失","評価不能"])}${rowS("構音","artic",["明瞭","障害あり（軽度）","障害あり（中等度）","障害あり（高度）","評価不能"])}${rowS("嚥下","swallow",["障害なし","障害あり","評価不能"])}${rowS("軟口蓋","palate",["正中挙上","偏位あり","挙上不良","評価不能"])}<div class="fr"><span class="fl">胸鎖乳突筋</span><span class="sl">右</span><div style="flex:1"><select class="${D['scm_r']==='5'?'c ok':'c ab'}" data-k="scm_r" style="width:100%;font-size:16px;padding:4px 22px 4px 7px;">${MMT_O.map(o=>`<option value="${o}"${D['scm_r']===o?" selected":""}>${o}</option>`).join("")}</select></div><span class="sl">左</span><div style="flex:1"><select class="${D['scm_l']==='5'?'c ok':'c ab'}" data-k="scm_l" style="width:100%;font-size:16px;padding:4px 22px 4px 7px;">${MMT_O.map(o=>`<option value="${o}"${D['scm_l']===o?" selected":""}>${o}</option>`).join("")}</select></div></div><div class="fr"><span class="fl">僧帽筋</span><span class="sl">右</span><div style="flex:1"><select class="${D['trap_r']==='5'?'c ok':'c ab'}" data-k="trap_r" style="width:100%;font-size:16px;padding:4px 22px 4px 7px;">${MMT_O.map(o=>`<option value="${o}"${D['trap_r']===o?" selected":""}>${o}</option>`).join("")}</select></div><span class="sl">左</span><div style="flex:1"><select class="${D['trap_l']==='5'?'c ok':'c ab'}" data-k="trap_l" style="width:100%;font-size:16px;padding:4px 22px 4px 7px;">${MMT_O.map(o=>`<option value="${o}"${D['trap_l']===o?" selected":""}>${o}</option>`).join("")}</select></div></div>${rowS("挺舌","tongue",["正中","偏位あり（右）","偏位あり（左）","評価不能"])}${rowS("舌萎縮","tongue_atr",["なし","あり","評価不能"])}${rowS("線維束性収縮（舌）","tongue_fasc",["なし","あり","評価不能"])}</div>`; }
+
+function renderMotor(){
+  function mmtGrid(ms){
+    return `<div class="mmt-g" style="grid-template-columns:repeat(3,1fr);column-gap:0;row-gap:8px;">${ms.map((m,i)=>`
+      <div class="mmt-i" style="${i%3!==0?'border-left:.5px solid var(--border);padding-left:8px;':''}">
+        <label>${m}</label>
+        <div class="mrow" style="align-items:center;">
+          <select class="${D[m+'_R']==='5'?'c ok':'c ab'}" data-k="${m}_R" style="flex:1;font-size:16px;padding:3px 18px 3px 5px;">${MMT_O.map(o=>`<option value="${o}"${D[m+'_R']===o?" selected":""}>${o}</option>`).join("")}</select>
+          <span style="font-size:14px;color:var(--text3);flex-shrink:0;padding:0 2px;">/</span>
+          <select class="${D[m+'_L']==='5'?'c ok':'c ab'}" data-k="${m}_L" style="flex:1;font-size:16px;padding:3px 18px 3px 5px;">${MMT_O.map(o=>`<option value="${o}"${D[m+'_L']===o?" selected":""}>${o}</option>`).join("")}</select>
+        </div>
+      </div>`).join("")}</div>`;
+  }
+  return `<div class="card"><div class="card-sub">全般</div>${rowS("筋萎縮","atrophy",["なし","あり","評価不能"])}${rowS("線維束性収縮","fascic",["なし","あり","評価不能"])}${rowS("不随意運動","involuntary",["なし","あり","評価不能"])}<div class="card-sub">筋トーヌス</div><div class="fr"><span class="fl">上肢</span><span class="sl">右</span><div style="flex:1">${selOpts("tone_ue_r",TONE_O)}</div><span class="sl">左</span><div style="flex:1">${selOpts("tone_ue_l",TONE_O)}</div></div><div class="fr"><span class="fl">下肢</span><span class="sl">右</span><div style="flex:1">${selOpts("tone_le_r",TONE_O)}</div><span class="sl">左</span><div style="flex:1">${selOpts("tone_le_l",TONE_O)}</div></div><div class="card-sub">Barré / Mingazzini</div>${row2("Barré","barre_r","barre_l",["陰性","第5指徴候あり","回内","下垂","落下","評価不能"])}${row2("Mingazzini","ming_r","ming_l",["陰性","下垂","落下","評価不能"])}<div class="card-sub">MMT — 上肢（右/左）</div>${mmtGrid(MUSCLES_UE)}<div class="card-sub">MMT — 下肢（右/左）</div>${mmtGrid(MUSCLES_LE)}<div class="card-sub">腱反射（右/左）</div>${row2("上腕二頭筋腱反射","bic_r","bic_l",REF_O)}${row2("腕橈骨筋反射","br_r","br_l",REF_O)}${row2("上腕三頭筋腱反射","tri_r","tri_l",REF_O)}${row2("膝蓋腱反射","pat_r","pat_l",REF_O)}${row2("アキレス腱反射","ach_r","ach_l",REF_O)}<div class="card-sub">病的反射（右/左）</div>${row2("Babinski","bab_r","bab_l",PATH_O)}${row2("Chaddock","chad_r","chad_l",PATH_O)}${row2("Trömner","trom_r","trom_l",PATH_O)}${row2("Hoffmann","hoff_r","hoff_l",PATH_O)}${row2("手掌顎反射","palm_r","palm_l",PATH_O)}${rowS("下顎反射","jaw",["N","亢進","評価不能"])}</div>`; }
+
+function renderSensory(){
+  return `<div class="card"><div class="card-sub">表在覚（触覚・痛覚・温度覚）</div>
+    <div style="padding:8px 14px;">
+      <div style="display:flex;gap:6px;margin-bottom:8px;" id="sens-modal-bar">
+        <button class="stab2 active" data-sm="touch">触覚</button>
+        <button class="stab2" data-sm="pain">痛覚</button>
+        <button class="stab2" data-sm="temp">温度覚</button>
+      </div>
+      <div class="legend-row">
+        <span class="legend-item"><i class="legend-dot" style="background:#c8e6c9;border:.5px solid #4caf50;"></i>正常</span>
+        <span class="legend-item"><i class="legend-dot" style="background:#fff9c4;border:.5px solid #f9a825;"></i>低下</span>
+        <span class="legend-item"><i class="legend-dot" style="background:#ffcdd2;border:.5px solid #ef5350;"></i>消失</span>
+      </div>
+      <div class="sens-map-wrap" style="margin-top:8px;">
+        <div style="text-align:center;"><div style="font-size:13px;color:var(--text3);margin-bottom:2px;">前面</div><svg id="sens-f" viewBox="0 0 130 185" width="195" height="278" style="display:block;"></svg></div>
+        <div style="text-align:center;"><div style="font-size:13px;color:var(--text3);margin-bottom:2px;">後面</div><svg id="sens-b" viewBox="0 0 130 185" width="195" height="278" style="display:block;"></svg></div>
+      </div>
+      <div style="font-size:13px;color:var(--text3);text-align:center;margin-top:4px;">クリック: 正常→低下→消失→正常</div>
+    </div>
+    <div class="card-sub">振動覚（秒）</div>
+    <div class="fr"><span class="fl">橈骨遠位端</span><span class="sl">右</span><div style="flex:1">${inp("vib_radius_r","70","秒")}</div><span class="sl">左</span><div style="flex:1">${inp("vib_radius_l","70","秒")}</div></div>
+    <div class="fr"><span class="fl">足内顆</span><span class="sl">右</span><div style="flex:1">${inp("vib_malleolus_r","70","秒")}</div><span class="sl">左</span><div style="flex:1">${inp("vib_malleolus_l","70","秒")}</div></div>
+    <div class="card-sub">位置覚</div>
+    ${row2("母指位置覚","prop_thumb_r","prop_thumb_l",SENS_O)}
+    ${row2("母趾位置覚","prop_toe_r","prop_toe_l",SENS_O)}
+    <div class="card-sub">その他</div>
+    ${row2("異常感覚","pares_r","pares_l",["なし","あり","評価不能"])}
+  </div>`; }
+
+function renderCoord(){
+  return `<div class="card">
+    ${coordRow2("指鼻指試験","fnf_r","fnf_l",true)}
+    ${coordRow2("膝踵試験","hks_r","hks_l",false)}
+    ${row2("回内回外試験","pron_r","pron_l",["正常","拙劣","評価不能"])}
+    ${rowS("体幹失調","truncal",["なし","あり","評価不能"])}
+  </div>`; }
+
+function renderStanceGait(){
+  return `<div class="card"><div class="card-sub">立位</div>${rowS("座位保持","sit",["安定","不安定","不能","評価不能"])}${rowS("立位保持","stand",["安定","不安定","不能","評価不能"])}${rowS("Romberg徴候","romberg",["陰性","陽性","評価不能"])}${rowS("Mann試験","mann",["可能","困難","不能","評価不能"])}<div class="card-sub">歩行</div>${rowS("独歩","walk",["可能","不可","評価不能"])}${rowS("開脚歩行","broadbase",["なし","あり","評価不能"])}${rowS("痙性歩行","spastic_g",["なし","あり","評価不能"])}${rowS("失調性歩行","ataxic_g",["なし","あり","評価不能"])}${rowS("鶏歩","steppage",["なし","あり","評価不能"])}${rowS("小刻み歩行","festination",["なし","あり","評価不能"])}${rowS("すくみ足","freezing",["なし","あり","評価不能"])}${row2("腕振り","arm_r","arm_l",["正常","減弱","消失","評価不能"])}${rowS("方向転換","turn",["正常","拙劣","不能","評価不能"])}${rowS("継ぎ足歩行","tandem",["可能","困難","不能","評価不能"])}${rowS("つま先歩行","tiptoe",["可能","困難","不能","評価不能"])}${rowS("踵歩行","heel",["可能","困難","不能","評価不能"])}</div>`; }
+
+function renderAuto(){
+  return `<div class="card">${rowS("起立性低血圧","ortho",["なし","あり","評価不能"])}${rowS("発汗異常","sweat",["なし","あり","評価不能"])}${rowS("排尿障害","urine",["なし","あり","評価不能"])}${rowS("排便障害","bowel",["なし","あり","評価不能"])}${rowS("便秘","constip",["なし","あり","評価不能"])}${rowS("立ちくらみ","dizz",["なし","あり","評価不能"])}</div>`; }
+
+function renderExtra(){
+  const total = updrsTotal();
+  const pct = Math.round(total/132*100);
+  const barColor = pct<25?'#66bb6a':pct<50?'#f9a825':'#ef5350';
+  return `<div class="card">
+    <div class="card-sub" style="display:flex;justify-content:space-between;align-items:center;">
+      <span>MDS-UPDRS Part 3 — 運動機能検査</span>
+      <span style="font-weight:400;color:var(--text);">合計 <b id="updrs-total">${total}</b> / 132点</span>
+    </div>
+    <div class="score-bar-wrap"><div id="updrs-bar" class="score-bar-inner" style="width:${pct}%;background:${barColor};"></div></div>
+    <div style="font-size:13px;color:var(--text3);padding:0 14px 6px;">0=正常　1=軽度　2=軽〜中等度　3=中等度　4=重度</div>
+    <div class="card-sub">顔面・構音</div>
+    ${updrsRow("構音障害","u_speech")}
+    ${updrsRow("顔面表情","u_facial")}
+    <div class="card-sub">固縮</div>
+    ${updrsRow("頸部","u_rigid_neck")}
+    ${updrsRow2("上肢","u_rigid_rue","u_rigid_lue")}
+    ${updrsRow2("下肢","u_rigid_rle","u_rigid_lle")}
+    <div class="card-sub">四肢の敏捷性</div>
+    ${updrsRow2("指タッピング","u_tap_r","u_tap_l")}
+    ${updrsRow2("手の運動","u_hm_r","u_hm_l")}
+    ${updrsRow2("手の回内回外","u_ps_r","u_ps_l")}
+    ${updrsRow2("足趾タッピング","u_toe_r","u_toe_l")}
+    ${updrsRow2("下肢の敏捷性","u_leg_r","u_leg_l")}
+    <div class="card-sub">体幹・歩行・姿勢</div>
+    ${updrsRow("椅子からの立ち上がり","u_arise")}
+    ${updrsRow("歩行","u_gait")}
+    ${updrsRow("すくみ足","u_freezing")}
+    ${updrsRow("姿勢の安定性","u_stability")}
+    ${updrsRow("姿勢","u_posture")}
+    ${updrsRow("全般的な動作緩慢","u_bradykinesia")}
+    <div class="card-sub">振戦</div>
+    ${updrsRow2("安静時振戦 上肢","u_tremor_rest_rue","u_tremor_rest_lue")}
+    ${updrsRow2("安静時振戦 下肢","u_tremor_rest_rle","u_tremor_rest_lle")}
+    ${updrsRow("安静時振戦 口唇・顎","u_tremor_rest_lip")}
+    ${updrsRow2("姿勢時・動作時振戦","u_tremor_action_r","u_tremor_action_l")}
+    <div class="card-sub">ジスキネジア</div>
+    ${updrsRow("ジスキネジア","u_dyskinesia")}
+  </div>`; }
+
+function renderHigher(){
+  return `<div class="card">
+    ${rowS("会話","speech",["自然","異常あり","評価不能"])}
+    ${rowS("見当識","orient2",["保たれる","障害あり","評価不能"])}
+    ${rowS("注意","attn",["正常","低下","評価不能"])}
+    ${rowS("記銘","mem",["正常","低下","評価不能"])}
+    ${rowS("失語","aphasia",["なし","Broca失語","Wernicke失語","全失語","その他","評価不能"])}
+    <div class="card-sub">失行</div>
+    ${rowS("観念運動性失行","aprax_ideomotor",["なし","あり","評価不能"])}
+    ${rowS("観念性失行","aprax_ideational",["なし","あり","評価不能"])}
+    ${rowS("肢節運動失行","aprax_limb",["なし","あり","評価不能"])}
+    ${rowS("着衣失行","aprax_dressing",["なし","あり","評価不能"])}
+    ${rowS("構成失行","aprax_constructional",["なし","あり","評価不能"])}
+    <div class="card-sub">その他</div>
+    ${rowS("失認","agnosia",["なし","あり","評価不能"])}
+    ${rowS("半側空間無視","neglect",["なし","あり","評価不能"])}
+    ${rowS("遂行機能","exec",["正常","低下","評価不能"])}
+    ${rowS("病識","insight",["保たれる","低下","評価不能"])}
+  </div>`; }
+
+// ── 文章生成ユーティリティ ──
+// 左右の値が両側とも同じ基準値かチェック
+function isNormal2(rk, lk){ return D[rk]===DEFAULTS[rk] && D[lk]===DEFAULTS[lk]; }
+// 左右非対称かチェック
+function isDiff(rk, lk){ return D[rk] !== D[lk]; }
+// 左右を「右X / 左X」形式で返す。同値なら「両側X」
+function lr(rk, lk, normal){
+  const r=D[rk], l=D[lk];
+  if(r===l) return (r===normal) ? `両側${normal}` : `両側${r}`;
+  return `右${r}、左${l}`;
+}
+// MMT左右比較：すべて5なら null、異常あれば記述を返す
+function mmtDesc(muscles){
+  const abn = muscles.filter(m => D[m+'_R']!=='5' || D[m+'_L']!=='5');
+  if(abn.length===0) return null;
+  return abn.map(m=>{
+    const r=D[m+'_R'], l=D[m+'_L'];
+    if(r===l) return `${m} 両側${r}`;
+    return `${m} 右${r}/左${l}`;
+  }).join('、');
+}
+// 腱反射：すべてNなら null
+function refDesc(pairs){
+  const abn = pairs.filter(([rk,lk])=> D[rk]!=='N' || D[lk]!=='N');
+  if(abn.length===0) return null;
+  return abn.map(([rk,lk,lbl])=>{
+    const r=D[rk],l=D[lk];
+    if(r===l) return `${lbl}両側${r}`;
+    return `${lbl}右${r}/左${l}`;
+  }).join('、');
+}
+// 病的反射：陽性のものだけ返す
+function pathDesc(pairs){
+  const pos = pairs.filter(([rk,lk])=> D[rk]==='＋' || D[lk]==='＋');
+  if(pos.length===0) return null;
+  return pos.map(([rk,lk,lbl])=>{
+    if(D[rk]==='＋' && D[lk]==='＋') return `${lbl}両側陽性`;
+    if(D[rk]==='＋') return `${lbl}右陽性`;
+    return `${lbl}左陽性`;
+  }).join('、');
+}
+// 感覚マップ：異常領域を文字列化
+function sensMapDesc(mod){
+  const REGION_JP = {
+    face_r_F:'顔面右',face_l_F:'顔面左',face_r_B:'顔面右後',face_l_B:'顔面左後',
+    trunk_upper_r_F:'体幹上右',trunk_upper_l_F:'体幹上左',trunk_mid_r_F:'体幹中右',trunk_mid_l_F:'体幹中左',trunk_lower_r_F:'体幹下右',trunk_lower_l_F:'体幹下左',
+    arm_prox_r_F:'上肢近位右',arm_prox_l_F:'上肢近位左',arm_dist_r_F:'前腕右',arm_dist_l_F:'前腕左',hand_r_F:'手掌右',hand_l_F:'手掌左',
+    thigh_r_F:'大腿前右',thigh_l_F:'大腿前左',shin_r_F:'下腿前右',shin_l_F:'下腿前左',foot_r_F:'足背右',foot_l_F:'足背左',
+    trunk_upper_r_B:'体幹上右後',trunk_upper_l_B:'体幹上左後',trunk_mid_r_B:'体幹中右後',trunk_mid_l_B:'体幹中左後',trunk_lower_r_B:'体幹下右後',trunk_lower_l_B:'体幹下左後',
+    arm_prox_r_B:'上腕後右',arm_prox_l_B:'上腕後左',arm_dist_r_B:'前腕後右',arm_dist_l_B:'前腕後左',hand_r_B:'手背右',hand_l_B:'手背左',
+    thigh_r_B:'大腿後右',thigh_l_B:'大腿後左',shin_r_B:'下腿後右',shin_l_B:'下腿後左',foot_r_B:'足底右',foot_l_B:'足底左',
+  };
+  const st = SENSST[mod]||{};
+  const red = Object.entries(st).filter(([k,v])=>v==='reduced').map(([k])=>REGION_JP[k]||k);
+  const abs = Object.entries(st).filter(([k,v])=>v==='absent').map(([k])=>REGION_JP[k]||k);
+  const parts = [];
+  if(abs.length) parts.push(`消失（${abs.join('・')}）`);
+  if(red.length) parts.push(`低下（${red.join('・')}）`);
+  return parts.length ? parts.join('、') : null;
+}
+// UPDRS：異常項目のみ列挙
+function updrsAbnDesc(){
+  const MAP = {
+    u_speech:'構音障害',u_facial:'顔面表情',u_rigid_neck:'頸部固縮',
+    u_rigid_rue:'右上肢固縮',u_rigid_lue:'左上肢固縮',u_rigid_rle:'右下肢固縮',u_rigid_lle:'左下肢固縮',
+    u_tap_r:'右指タッピング',u_tap_l:'左指タッピング',
+    u_hm_r:'右手の運動',u_hm_l:'左手の運動',
+    u_ps_r:'右回内回外',u_ps_l:'左回内回外',
+    u_toe_r:'右足趾タッピング',u_toe_l:'左足趾タッピング',
+    u_leg_r:'右下肢敏捷性',u_leg_l:'左下肢敏捷性',
+    u_arise:'立ち上がり',u_gait:'歩行',u_freezing:'すくみ足',
+    u_stability:'姿勢安定性',u_posture:'姿勢',u_bradykinesia:'動作緩慢',
+    u_tremor_rest_rue:'右上肢安静時振戦',u_tremor_rest_lue:'左上肢安静時振戦',
+    u_tremor_rest_rle:'右下肢安静時振戦',u_tremor_rest_lle:'左下肢安静時振戦',
+    u_tremor_rest_lip:'口唇顎安静時振戦',
+    u_tremor_action_r:'右姿勢時振戦',u_tremor_action_l:'左姿勢時振戦',
+    u_dyskinesia:'ジスキネジア',
+  };
+  const abn = Object.keys(MAP).filter(k=>updrsScore(k)>0);
+  if(!abn.length) return null;
+  return abn.map(k=>`${MAP[k]} ${updrsScore(k)}点`).join('、');
+}
+
+// ── 本文生成関数（セクションごと） ──
+function buildNarrative(){
+  const secs = [];
+
+  // ── 1. 意識・高次脳機能 ──
+  let s1 = '';
+  const gcsTotal = (+D.gcs_e||0)+(+D.gcs_v||0)+(+D.gcs_m||0);
+  if(gcsTotal===15 && D.jcs==='0'){
+    s1 += '意識は清明（GCS E4V5M6、JCS 0）';
+  } else {
+    s1 += `意識障害を認め（GCS E${D.gcs_e}V${D.gcs_v}M${D.gcs_m} = ${gcsTotal}点、JCS ${D.jcs}）`;
+  }
+  s1 += D.orient==='保たれる' ? '、見当識は保たれている。' : `、見当識障害を認める。`;
+
+  const higherAbn = [];
+  if(D.attn==='低下') higherAbn.push('注意障害');
+  if(D.mem==='低下') higherAbn.push('記銘力低下');
+  if(D.aphasia!=='なし') higherAbn.push(D.aphasia);
+  const apraxTypes = [
+    ['aprax_ideomotor','観念運動性失行'],['aprax_ideational','観念性失行'],
+    ['aprax_limb','肢節運動失行'],['aprax_dressing','着衣失行'],['aprax_constructional','構成失行'],
+  ].filter(([k])=>D[k]==='あり').map(([,v])=>v);
+  if(apraxTypes.length) higherAbn.push(`失行（${apraxTypes.join('・')}）`);
+  if(D.agnosia==='あり') higherAbn.push('失認');
+  if(D.neglect==='あり') higherAbn.push('半側空間無視');
+  if(D.exec==='低下') higherAbn.push('遂行機能低下');
+  if(D.insight==='低下') higherAbn.push('病識低下');
+  if(higherAbn.length){
+    s1 += `高次脳機能では${higherAbn.join('、')}を認める。`;
+  }
+  secs.push({title:'意識・高次脳機能', text:s1});
+
+  // ── 2. 脳神経 ──
+  const cnParts = [];
+  // 視野 — パターン認識で半盲名称を自動判定
+  const vfR_state = VF.R; // 右眼
+  const vfL_state = VF.L; // 左眼
+  const rAbn = Object.entries(vfR_state).filter(([,v])=>v==='defect').map(([k])=>k);
+  const lAbn = Object.entries(vfL_state).filter(([,v])=>v==='defect').map(([k])=>k);
+  if(rAbn.length||lAbn.length){
+    // パターン判定ヘルパー
+    const has = (eye,q) => (eye==='R'?rAbn:lAbn).includes(q);
+    const hasAll = (eye,...qs) => qs.every(q=>has(eye,q));
+    let vfLabel = '';
+
+    // 完全半盲パターン
+    const rRight = hasAll('R','tr','br') && !has('R','tl') && !has('R','bl'); // 右眼の右半分
+    const rLeft  = hasAll('R','tl','bl') && !has('R','tr') && !has('R','br');
+    const lRight = hasAll('L','tr','br') && !has('L','tl') && !has('L','bl');
+    const lLeft  = hasAll('L','tl','bl') && !has('L','tr') && !has('L','br');
+    const rUpper = hasAll('R','tr','tl') && !has('R','br') && !has('R','bl');
+    const rLower = hasAll('R','br','bl') && !has('R','tr') && !has('R','tl');
+    const lUpper = hasAll('L','tr','tl') && !has('L','br') && !has('L','bl');
+    const lLower = hasAll('L','br','bl') && !has('L','tr') && !has('L','tl');
+
+    // 同名半盲：両眼で同側の半分が欠損
+    if(lLeft && rLeft)       vfLabel = '右同名半盲（両眼左半視野欠損）';
+    else if(lRight && rRight) vfLabel = '左同名半盲（両眼右半視野欠損）';
+    // 両耳側半盲：右眼右側＋左眼左側
+    else if(rRight && lLeft) vfLabel = '両耳側半盲';
+    // 両鼻側半盲：右眼左側＋左眼右側
+    else if(rLeft && lRight) vfLabel = '両鼻側半盲';
+    // 四分盲（同名）
+    else if(hasAll('R','tr') && hasAll('L','tr') && rAbn.length===1 && lAbn.length===1) vfLabel = '右上同名四分盲';
+    else if(hasAll('R','br') && hasAll('L','br') && rAbn.length===1 && lAbn.length===1) vfLabel = '右下同名四分盲';
+    else if(hasAll('R','tl') && hasAll('L','tl') && rAbn.length===1 && lAbn.length===1) vfLabel = '左上同名四分盲';
+    else if(hasAll('R','bl') && hasAll('L','bl') && rAbn.length===1 && lAbn.length===1) vfLabel = '左下同名四分盲';
+    // 上下半盲
+    else if(rUpper && lUpper) vfLabel = '両眼上半視野欠損';
+    else if(rLower && lLower) vfLabel = '両眼下半視野欠損';
+    // 中心暗点
+    else if(rAbn.includes('center') && rAbn.length===1 && lAbn.length===0) vfLabel = '右眼中心暗点';
+    else if(lAbn.includes('center') && lAbn.length===1 && rAbn.length===0) vfLabel = '左眼中心暗点';
+    else if(rAbn.includes('center') && lAbn.includes('center') && rAbn.length===1 && lAbn.length===1) vfLabel = '両眼中心暗点';
+    // 単眼性
+    else if(lAbn.length===0 && rAbn.length>0) vfLabel = `右眼視野欠損（${rAbn.map(k=>({tr:'右上',tl:'左上',br:'右下',bl:'左下',center:'中心'})[k]).join('・')}）`;
+    else if(rAbn.length===0 && lAbn.length>0) vfLabel = `左眼視野欠損（${lAbn.map(k=>({tr:'右上',tl:'左上',br:'右下',bl:'左下',center:'中心'})[k]).join('・')}）`;
+    // その他
+    else {
+      const vfNames2 = {tr:'右上',tl:'左上',br:'右下',bl:'左下',center:'中心'};
+      const parts=[];
+      if(rAbn.length) parts.push(`右眼${rAbn.map(k=>vfNames2[k]).join('・')}欠損`);
+      if(lAbn.length) parts.push(`左眼${lAbn.map(k=>vfNames2[k]).join('・')}欠損`);
+      vfLabel = parts.join('、');
+    }
+    cnParts.push(`視野障害を認める（${vfLabel}）`);
+  }
+  // 瞳孔
+  const puSame = D.pu_r===D.pu_l;
+  const plrNorm = D.plr_r==='＋（迅速）' && D.plr_l==='＋（迅速）';
+  if(puSame && plrNorm && D.pu_r===DEFAULTS.pu_r){
+    cnParts.push(`瞳孔は左右${D.pu_r} mmで正円同大、対光反射は両側迅速`);
+  } else {
+    let pu = puSame ? `両側${D.pu_r} mm` : `右${D.pu_r} mm / 左${D.pu_l} mm`;
+    let plr = plrNorm ? '両側迅速' : `右${D.plr_r} / 左${D.plr_l}`;
+    cnParts.push(`瞳孔${pu}、対光反射${plr}`);
+  }
+  // 眼球運動
+  const emAbn = D.em_r!=='制限なし' || D.em_l!=='制限なし';
+  const nysAbn = D.nys_r!=='なし' || D.nys_l!=='なし';
+  if(!emAbn && !nysAbn){
+    cnParts.push('眼球運動制限・眼振を認めない');
+  } else {
+    if(emAbn){
+      const emParts=[];
+      if(D.em_r!=='制限なし') emParts.push(`右${D.em_r}${D.em_r_text?' ('+D.em_r_text+')':''}`);
+      if(D.em_l!=='制限なし') emParts.push(`左${D.em_l}${D.em_l_text?' ('+D.em_l_text+')':''}`);
+      cnParts.push(`眼球運動障害を認める（${emParts.join('、')}）`);
+    }
+    if(nysAbn){
+      const nysParts=[];
+      if(D.nys_r!=='なし') nysParts.push(`右${D.nys_r_text||'眼振あり'}`);
+      if(D.nys_l!=='なし') nysParts.push(`左${D.nys_l_text||'眼振あり'}`);
+      cnParts.push(`眼振を認める（${nysParts.join('、')}）`);
+    }
+  }
+  // 顔面感覚・運動
+  const fsAbn = D.fs_r!=='正常'||D.fs_l!=='正常';
+  const ffAbn = D.ff_sh_r!=='可能'||D.ff_sh_l!=='可能'||D.ff_cl_r!=='可能'||D.ff_cl_l!=='可能'||D.ff_kk_r!=='挙上'||D.ff_kk_l!=='挙上';
+  if(!fsAbn) cnParts.push('顔面感覚は保たれ');
+  else cnParts.push(`顔面感覚障害（${lr('fs_r','fs_l','正常')}）`);
+  if(!ffAbn) cnParts.push('顔面筋力に明らかな左右差を認めない');
+  else {
+    const ffParts=[];
+    ['r','l'].forEach(s=>{
+      const items=[];
+      if(D[`ff_sh_${s}`]!=='可能') items.push(`皺寄せ${D[`ff_sh_${s}`]}`);
+      if(D[`ff_cl_${s}`]!=='可能') items.push(`閉眼${D[`ff_cl_${s}`]}`);
+      if(D[`ff_kk_${s}`]!=='挙上') items.push(`口角${D[`ff_kk_${s}`]}`);
+      if(items.length) ffParts.push(`${s==='r'?'右':'左'}（${items.join('・')}）`);
+    });
+    cnParts.push(`顔面運動障害を認める（${ffParts.join('、')}）`);
+  }
+  // 聴力・構音・嚥下
+  const hearAbn = D.hear_r!=='正常'||D.hear_l!=='正常';
+  if(hearAbn) cnParts.push(`聴力低下（${lr('hear_r','hear_l','正常')}）`);
+  if(D.artic==='明瞭') cnParts.push('構音は明瞭');
+  else cnParts.push(`構音障害あり（${D.artic}）`);
+  if(D.swallow==='障害なし') cnParts.push('嚥下障害を認めない');
+  else cnParts.push('嚥下障害を認める');
+  // 軟口蓋・舌
+  if(D.palate!=='正中挙上') cnParts.push(`軟口蓋${D.palate}`);
+  if(D.tongue!=='正中') cnParts.push(`挺舌${D.tongue}`);
+  if(D.tongue_atr==='あり') cnParts.push('舌萎縮あり');
+  if(D.tongue_fasc==='あり') cnParts.push('舌の線維束性収縮あり');
+  // 胸鎖乳突筋・僧帽筋
+  const scmAbn = D.scm_r!=='5'||D.scm_l!=='5';
+  const trapAbn = D.trap_r!=='5'||D.trap_l!=='5';
+  if(scmAbn) cnParts.push(`胸鎖乳突筋筋力低下（右${D.scm_r}/左${D.scm_l}）`);
+  if(trapAbn) cnParts.push(`僧帽筋筋力低下（右${D.trap_r}/左${D.trap_l}）`);
+
+  let s2 = '脳神経では' + cnParts.join('、') + '。';
+  secs.push({title:'脳神経', text:s2});
+
+  // ── 3. 運動系 ──
+  const motParts = [];
+  if(D.atrophy==='あり') motParts.push('筋萎縮を認める');
+  else motParts.push('明らかな筋萎縮を認めない');
+  if(D.fascic==='あり') motParts.push('線維束性収縮を認める');
+  if(D.involuntary==='あり') motParts.push('不随意運動を認める');
+
+  // トーヌス
+  const toneAbn = [D.tone_ue_r,D.tone_ue_l,D.tone_le_r,D.tone_le_l].some(v=>v!=='正常');
+  if(toneAbn){
+    const tp=[];
+    if(D.tone_ue_r!=='正常'||D.tone_ue_l!=='正常') tp.push(`上肢${lr('tone_ue_r','tone_ue_l','正常')}`);
+    if(D.tone_le_r!=='正常'||D.tone_le_l!=='正常') tp.push(`下肢${lr('tone_le_r','tone_le_l','正常')}`);
+    motParts.push(`筋トーヌス異常（${tp.join('、')}）`);
+  }
+
+  // Barré / Mingazzini
+  const barreAbn = D.barre_r!=='陰性'||D.barre_l!=='陰性';
+  const mingAbn = D.ming_r!=='陰性'||D.ming_l!=='陰性';
+  if(!barreAbn && !mingAbn){
+    motParts.push('Barré徴候・Mingazzini徴候は陰性');
+  } else {
+    if(barreAbn) motParts.push(`Barré徴候あり（右${D.barre_r}、左${D.barre_l}）`);
+    if(mingAbn) motParts.push(`Mingazzini徴候あり（右${D.ming_r}、左${D.ming_l}）`);
+  }
+
+  // MMT
+  const mmtUEabn = mmtDesc(MUSCLES_UE);
+  const mmtLEabn = mmtDesc(MUSCLES_LE);
+  if(!mmtUEabn && !mmtLEabn){
+    motParts.push('MMTは上肢・下肢とも全筋5/5');
+  } else {
+    if(mmtUEabn) motParts.push(`MMT上肢異常：${mmtUEabn}`);
+    if(mmtLEabn) motParts.push(`MMT下肢異常：${mmtLEabn}`);
+  }
+
+  // 腱反射
+  const refPairs = [
+    ['bic_r','bic_l','上腕二頭筋腱反射'],['br_r','br_l','腕橈骨筋反射'],
+    ['tri_r','tri_l','上腕三頭筋腱反射'],['pat_r','pat_l','膝蓋腱反射'],['ach_r','ach_l','アキレス腱反射'],
+  ];
+  const refAbn = refDesc(refPairs);
+  if(!refAbn) motParts.push('腱反射は四肢すべて正常');
+  else motParts.push(`腱反射異常：${refAbn}`);
+
+  // 病的反射
+  const pathPairs = [
+    ['bab_r','bab_l','Babinski反射'],['chad_r','chad_l','Chaddock反射'],
+    ['trom_r','trom_l','Trömner反射'],['hoff_r','hoff_l','Hoffmann反射'],
+    ['palm_r','palm_l','手掌顎反射'],
+  ];
+  const pathAbn = pathDesc(pathPairs);
+  if(!pathAbn){
+    const jawAbn = D.jaw!=='N';
+    motParts.push(`Babinski反射は両側陰性${jawAbn?`、下顎反射${D.jaw}`:''}` );
+  } else {
+    motParts.push(`病的反射陽性：${pathAbn}`);
+    if(D.jaw!=='N') motParts.push(`下顎反射${D.jaw}`);
+  }
+
+  let s3 = '運動系では' + motParts.join('、') + '。';
+  secs.push({title:'運動系', text:s3});
+
+  // ── 4. 感覚系 ──
+  const sensParts = [];
+  // 表在覚マップ
+  const touchDesc = sensMapDesc('touch');
+  const painDesc  = sensMapDesc('pain');
+  const tempDesc  = sensMapDesc('temp');
+  if(!touchDesc && !painDesc && !tempDesc){
+    sensParts.push('表在覚（触覚・痛覚・温度覚）に明らかな障害を認めない');
+  } else {
+    if(touchDesc) sensParts.push(`触覚障害（${touchDesc}）`);
+    if(painDesc)  sensParts.push(`痛覚障害（${painDesc}）`);
+    if(tempDesc)  sensParts.push(`温度覚障害（${tempDesc}）`);
+  }
+  // 振動覚
+  const vibAbn = D.vib_radius_r||D.vib_radius_l||D.vib_malleolus_r||D.vib_malleolus_l;
+  if(vibAbn){
+    const vp=[];
+    if(D.vib_radius_r||D.vib_radius_l) vp.push(`橈骨遠位端（右${D.vib_radius_r||'—'}秒/左${D.vib_radius_l||'—'}秒）`);
+    if(D.vib_malleolus_r||D.vib_malleolus_l) vp.push(`足内顆（右${D.vib_malleolus_r||'—'}秒/左${D.vib_malleolus_l||'—'}秒）`);
+    sensParts.push(`振動覚：${vp.join('、')}`);
+  }
+  // 位置覚
+  const propAbn = D.prop_thumb_r!=='正常'||D.prop_thumb_l!=='正常'||D.prop_toe_r!=='正常'||D.prop_toe_l!=='正常';
+  if(!propAbn) sensParts.push('位置覚は保たれている');
+  else {
+    const pp=[];
+    if(D.prop_thumb_r!=='正常'||D.prop_thumb_l!=='正常') pp.push(`母指（${lr('prop_thumb_r','prop_thumb_l','正常')}）`);
+    if(D.prop_toe_r!=='正常'||D.prop_toe_l!=='正常') pp.push(`母趾（${lr('prop_toe_r','prop_toe_l','正常')}）`);
+    sensParts.push(`位置覚障害（${pp.join('、')}）`);
+  }
+  // 異常感覚
+  if(D.pares_r==='あり'||D.pares_l==='あり'){
+    const pp=[];
+    if(D.pares_r==='あり') pp.push('右');
+    if(D.pares_l==='あり') pp.push('左');
+    sensParts.push(`${pp.join('・')}に異常感覚を認める`);
+  }
+
+  let s4 = '感覚系では' + sensParts.join('、') + '。';
+  secs.push({title:'感覚系', text:s4});
+
+  // ── 5. 協調運動 ──
+  const coordParts = [];
+
+  // 指鼻指試験
+  const fnfAbn = D.fnf_r!=='正常'||D.fnf_l!=='正常';
+  if(!fnfAbn){
+    coordParts.push('指鼻指試験は正常');
+  } else {
+    const fp=[];
+    ['r','l'].forEach(s=>{
+      const v = D[`fnf_${s}`];
+      const side = s==='r'?'右':'左';
+      if(v==='評価不能'){
+        fp.push(`${side}は評価不能`);
+      } else if(v==='異常'){
+        const sub=[];
+        if(D[`fnf_${s}_dysm`]==='あり') sub.push('測定障害');
+        if(D[`fnf_${s}_decomp`]==='あり') sub.push('運動分解');
+        if(D[`itrem_${s}`]==='あり') sub.push('企図振戦');
+        if(sub.length) fp.push(`${side}で${sub.join('・')}を認める`);
+        else fp.push(`${side}で異常を認める`);
+      }
+    });
+    coordParts.push(`指鼻指試験では${fp.join('、')}`);
+  }
+
+  // 膝踵試験
+  const hksAbn = D.hks_r!=='正常'||D.hks_l!=='正常';
+  if(!hksAbn){
+    coordParts.push('膝踵試験は正常');
+  } else {
+    const hp=[];
+    ['r','l'].forEach(s=>{
+      const v = D[`hks_${s}`];
+      const side = s==='r'?'右':'左';
+      if(v==='評価不能'){
+        hp.push(`${side}は評価不能`);
+      } else if(v==='異常'){
+        const sub=[];
+        if(D[`hks_${s}_dysm`]==='あり') sub.push('測定障害');
+        if(D[`hks_${s}_decomp`]==='あり') sub.push('運動分解');
+        if(sub.length) hp.push(`${side}で${sub.join('・')}を認める`);
+        else hp.push(`${side}で異常を認める`);
+      }
+    });
+    coordParts.push(`膝踵試験では${hp.join('、')}`);
+  }
+
+  // 回内回外試験
+  const pronR = D.pron_r, pronL = D.pron_l;
+  if(pronR!=='正常'||pronL!=='正常'){
+    if(pronR==='拙劣'&&pronL==='拙劣') coordParts.push('回内回外試験は両側拙劣');
+    else if(pronR==='拙劣') coordParts.push(`回内回外試験は右拙劣${pronL==='評価不能'?'、左評価不能':''}`);
+    else if(pronL==='拙劣') coordParts.push(`回内回外試験は左拙劣${pronR==='評価不能'?'、右評価不能':''}`);
+    else {
+      const pp=[];
+      if(pronR!=='正常') pp.push(`右${pronR}`);
+      if(pronL!=='正常') pp.push(`左${pronL}`);
+      coordParts.push(`回内回外試験は${pp.join('、')}`);
+    }
+  }
+
+  if(D.truncal==='あり') coordParts.push('体幹失調を認める');
+  else coordParts.push('体幹失調はない');
+
+  let s5 = '協調運動では' + coordParts.join('、') + '。';
+  secs.push({title:'協調運動', text:s5});
+
+  // ── 6. 立位・歩行 ──
+  const stanceParts = [];
+  const stanceAbn = D.sit!=='安定'||D.stand!=='安定'||D.romberg!=='陰性'||D.mann!=='可能';
+  if(!stanceAbn){
+    stanceParts.push('座位・立位は安定し、Romberg徴候は陰性');
+  } else {
+    if(D.sit!=='安定') stanceParts.push(`座位保持${D.sit}`);
+    if(D.stand!=='安定') stanceParts.push(`立位保持${D.stand}`);
+    if(D.romberg!=='陰性') stanceParts.push(`Romberg徴候${D.romberg}`);
+    if(D.mann!=='可能') stanceParts.push(`Mann試験${D.mann}`);
+  }
+
+  const gaitAbnKeys = ['broadbase','spastic_g','ataxic_g','steppage','festination','freezing'];
+  const gaitAbnLabels = {broadbase:'開脚歩行',spastic_g:'痙性歩行',ataxic_g:'失調性歩行',steppage:'鶏歩',festination:'小刻み歩行',freezing:'すくみ足'};
+  const gaitAbnList = gaitAbnKeys.filter(k=>D[k]==='あり').map(k=>gaitAbnLabels[k]);
+  const armAbn = D.arm_r!=='正常'||D.arm_l!=='正常';
+  if(D.walk==='不可'){
+    stanceParts.push('独歩不能');
+  } else if(gaitAbnList.length===0 && !armAbn){
+    stanceParts.push('歩行は安定しており、異常歩容を認めない');
+  } else {
+    if(gaitAbnList.length) stanceParts.push(`${gaitAbnList.join('・')}を認める`);
+    if(armAbn) stanceParts.push(`腕振り減少（${lr('arm_r','arm_l','正常')}）`);
+    if(D.turn!=='正常') stanceParts.push(`方向転換${D.turn}`);
+  }
+  const gaitTestAbn=[];
+  if(D.tandem!=='可能') gaitTestAbn.push(`継ぎ足歩行${D.tandem}`);
+  if(D.tiptoe!=='可能') gaitTestAbn.push(`つま先歩行${D.tiptoe}`);
+  if(D.heel!=='可能') gaitTestAbn.push(`踵歩行${D.heel}`);
+  if(gaitTestAbn.length) stanceParts.push(gaitTestAbn.join('、'));
+
+  let s5b = stanceParts.join('、') + '。';
+  secs.push({title:'立位・歩行', text:s5b});
+
+  // ── 7. 自律神経 ──
+  const autoKeys = {ortho:'起立性低血圧',sweat:'発汗異常',urine:'排尿障害',bowel:'排便障害',constip:'便秘',dizz:'立ちくらみ'};
+  const autoAbn = Object.entries(autoKeys).filter(([k])=>D[k]==='あり').map(([,v])=>v);
+  let s6 = '';
+  if(!autoAbn.length){
+    s6 = '自律神経症状を認めない。';
+  } else {
+    s6 = `自律神経症状として${autoAbn.join('、')}を認める。`;
+  }
+  secs.push({title:'自律神経', text:s6});
+
+  // ── 8. 錐体外路（MDS-UPDRS Part 3） ──
+  const updrsAbn = updrsAbnDesc();
+  const total = updrsTotal();
+  let s7 = '';
+  if(total===0){
+    s7 = 'MDS-UPDRS Part 3では明らかな錐体外路症状を認めない（合計0/132点）。';
+  } else {
+    s7 = `MDS-UPDRS Part 3合計${total}点。${updrsAbn ? `異常項目：${updrsAbn}。` : ''}`;
+  }
+  secs.push({title:'錐体外路（MDS-UPDRS Part 3）', text:s7});
+
+  return secs;
+}
+
+// ── renderSummary：チェックボックス付き文章ベースサマリー ──
+function renderSummary(){
+  const secs = buildNarrative();
+
+  const secHtml = secs.map((s,i)=>`
+    <div class="sum-sec" data-idx="${i}" style="margin-bottom:12px;border:.5px solid var(--border);border-radius:var(--radius);overflow:hidden;">
+      <label style="display:flex;align-items:center;gap:10px;padding:7px 14px;background:var(--surface2);cursor:pointer;user-select:none;">
+        <input type="checkbox" class="sec-chk" data-idx="${i}" checked
+          style="width:15px;height:15px;cursor:pointer;accent-color:var(--accent);">
+        <span style="font-size:15px;font-weight:600;color:var(--accent);letter-spacing:.03em;">【${s.title}】</span>
+      </label>
+      <div class="sec-body" data-idx="${i}" style="font-size:13px;line-height:1.8;color:var(--text);padding:10px 14px;">
+        ${s.text}
+      </div>
+    </div>
+  `).join('');
+
+  const noteHtml = notes ? `
+    <div style="margin-bottom:12px;border:.5px solid var(--border);border-radius:var(--radius);overflow:hidden;">
+      <label style="display:flex;align-items:center;gap:10px;padding:7px 14px;background:var(--surface2);cursor:pointer;user-select:none;">
+        <input type="checkbox" id="note-chk" checked
+          style="width:15px;height:15px;cursor:pointer;accent-color:var(--accent);">
+        <span style="font-size:15px;font-weight:600;color:var(--accent);letter-spacing:.03em;">【備考】</span>
+      </label>
+      <div style="font-size:16px;line-height:1.7;color:var(--text);padding:10px 14px;white-space:pre-wrap;">${notes}</div>
+    </div>` : '';
+
+  return `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+      <button class="btn-back" onclick="showForm()">← 編集に戻る</button>
+      <span style="font-size:14px;font-weight:600;">神経学的所見</span>
+      <span style="font-size:15px;color:var(--text2);margin-left:auto;">${new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'})}</span>
+    </div>
+    <div style="margin-bottom:10px;border:.5px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface);">
+      <div style="padding:7px 14px;background:var(--surface2);border-bottom:.5px solid var(--border);display:flex;align-items:center;gap:8px;">
+        <span style="font-size:15px;font-weight:600;color:var(--accent);">📝 メモ</span>
+        <span style="font-size:13px;color:var(--text3);">日付・患者ID・治療前後など（コピーに含まれます）</span>
+      </div>
+      <textarea id="summary-memo" placeholder="例: 2026/03/18  患者ID: 12345  治療開始前" style="width:100%;min-height:44px;padding:8px 14px;border:none;resize:vertical;font-size:16px;background:var(--surface);color:var(--text);font-family:inherit;">${summaryMemo}</textarea>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap;">
+      <button onclick="toggleAllSec(true)" style="font-size:15px;padding:4px 10px;background:var(--surface2);border:.5px solid var(--border);border-radius:var(--radius);cursor:pointer;color:var(--text2);">すべて選択</button>
+      <button onclick="toggleAllSec(false)" style="font-size:15px;padding:4px 10px;background:var(--surface2);border:.5px solid var(--border);border-radius:var(--radius);cursor:pointer;color:var(--text2);">すべて解除</button>
+      <button class="btn-ghost" onclick="copyNarrative()" id="copy-btn" style="font-size:16px;padding:6px 14px;margin-left:auto;">📋 チェック項目をコピー</button>
+    </div>
+    <div id="sec-list">${secHtml}${noteHtml}</div>
+    <div style="margin-top:6px;font-size:13px;color:var(--text3);">※ チェックを外したセクションはコピーされません</div>
+  `;
+}
+
+function toggleAllSec(checked){
+  document.querySelectorAll('.sec-chk').forEach(c=>{ c.checked=checked; updateSecStyle(c); });
+  const nc = document.getElementById('note-chk');
+  if(nc){ nc.checked=checked; }
+}
+
+function updateSecStyle(chk){
+  const idx = chk.dataset.idx;
+  const body = document.querySelector(`.sec-body[data-idx="${idx}"]`);
+  if(body) body.style.opacity = chk.checked ? '1' : '0.35';
+}
+
+function copyNarrative(){
+  const memo = (document.getElementById('summary-memo')?.value || summaryMemo).trim();
+  const lines = [];
+  if(memo) lines.push(memo);
+  document.querySelectorAll('.sec-chk').forEach(chk=>{
+    if(!chk.checked) return;
+    const idx = parseInt(chk.dataset.idx);
+    const secs = buildNarrative();
+    const s = secs[idx];
+    if(s) lines.push(`【${s.title}】\n${s.text}`);
+  });
+  const noteChk = document.getElementById('note-chk');
+  if(noteChk && noteChk.checked && notes){
+    lines.push(`【備考】\n${notes}`);
+  }
+  const text = lines.join('\n\n');
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position='fixed'; ta.style.left='-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+  const btn = document.getElementById('copy-btn');
+  if(btn){ btn.textContent='✓ コピーしました'; setTimeout(()=>{ btn.textContent='📋 チェック項目をコピー'; },2000); }
+}
+
+// ── MAIN RENDER ──
+function renderTabs(){
+  document.getElementById('tabs').innerHTML = TABS.map(t=>{
+    const n = countAbn(t.id);
+    return `<button class="tab-btn${curTab===t.id?' active':''}" data-tab="${t.id}">${t.label}${n>0?`<span class="badge">(${n})</span>`:''}</button>`;
+  }).join("");
+  document.querySelectorAll('[data-tab]').forEach(el=>el.addEventListener('click',e=>{curTab=e.currentTarget.dataset.tab;render();}));
+}
+
+function render(){
+  if(viewMode==="summary"){
+    document.getElementById('tabs').style.display='none';
+    document.getElementById('content').innerHTML=renderSummary();
+    document.getElementById('btn-summary').textContent='← 編集に戻る';
+    document.getElementById('btn-summary').onclick=showForm;
+    // チェックボックスの視覚フィードバック
+    document.querySelectorAll('.sec-chk').forEach(chk=>{
+      chk.addEventListener('change', ()=>updateSecStyle(chk));
+    });
+    // メモの入力を保持
+    const memoEl = document.getElementById('summary-memo');
+    if(memoEl) memoEl.addEventListener('input', e=>{ summaryMemo=e.target.value; });
+    return;
+  }
+  document.getElementById('tabs').style.display='flex';
+  document.getElementById('btn-summary').textContent='所見をまとめる';
+  document.getElementById('btn-summary').onclick=showSummary;
+  renderTabs();
+  let body="";
+  if(curTab==="cn") body=renderCN();
+  else if(curTab==="motor") body=renderMotor();
+  else if(curTab==="sensory") body=renderSensory();
+  else if(curTab==="coord") body=renderCoord();
+  else if(curTab==="stance") body=renderStanceGait();
+  else if(curTab==="auto") body=renderAuto();
+  else if(curTab==="extra") body=renderExtra();
+  else if(curTab==="higher") body=renderHigher();
+  document.getElementById('content').innerHTML=`
+    ${body}
+    <div style="margin-top:8px;"><textarea placeholder="備考・特記事項" data-notes="1">${notes}</textarea></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:6px;">
+      ${prevNextBtns()}
+    </div>
+  `;
+  bindEvents();
+  if(curTab==="cn") bindVF();
+  if(curTab==="sensory") setTimeout(()=>{ renderSensMaps(); bindSens(); },0);
+}
+
+function prevNextBtns(){
+  const idx = TABS.findIndex(t=>t.id===curTab);
+  const prev = TABS[idx-1];
+  const next = TABS[idx+1];
+  const btnStyle = 'font-size:15px;padding:6px 12px;background:var(--surface);border:.5px solid var(--border);border-radius:var(--radius);cursor:pointer;color:var(--text2);';
+  const prevBtn = prev
+    ? `<button style="${btnStyle}" onclick="curTab='${prev.id}';render();">← ${prev.label}</button>`
+    : `<span></span>`;
+  const nextBtn = next
+    ? `<button style="${btnStyle}" onclick="curTab='${next.id}';render();">${next.label} →</button>`
+    : `<span></span>`;
+  return `${prevBtn}${nextBtn}`;
+}
+
+function bindEvents(){
+  document.querySelectorAll("select[data-k]").forEach(el=>el.addEventListener("change",e=>{
+    const k=e.target.dataset.k; D[k]=e.target.value;
+    if(k==="gcs_e"||k==="gcs_v"||k==="gcs_m"){ const t=document.getElementById("gcs-total"); if(t) t.textContent=(+D.gcs_e||0)+(+D.gcs_v||0)+(+D.gcs_m||0); }
+    if((k.startsWith("em_")||k.startsWith("nys_"))&&!k.endsWith("_text")&&!k.endsWith("_sub")){ render(); return; }
+    if(k==="fnf_r"||k==="fnf_l"||k==="hks_r"||k==="hks_l"){ render(); return; }
+    if(k.startsWith("u_")){
+      const total=updrsTotal(); const pct=Math.round(total/132*100);
+      const ts=document.getElementById('updrs-total'); if(ts) ts.textContent=total;
+      const bar=document.getElementById('updrs-bar');
+      if(bar){ bar.style.width=pct+'%'; bar.style.background=pct<25?'#66bb6a':pct<50?'#f9a825':'#ef5350'; }
+    }
+    e.target.className="c "+(D[k]===DEFAULTS[k]?"ok":"ab");
+  }));
+  document.querySelectorAll("input[data-k]").forEach(el=>el.addEventListener("input",e=>{ D[e.target.dataset.k]=e.target.value; }));
+  document.querySelectorAll("[data-notes]").forEach(el=>el.addEventListener("input",e=>{ notes=e.target.value; }));
+}
+
+function showSummary(){
+  viewMode="summary"; render();
+}
+function showForm(){ viewMode="form"; render(); }
+function resetAll(){
+  if(confirm("全項目をリセットしますか？\n※ 現在の入力内容は失われます。")){
+    applyState({
+      D: JSON.parse(JSON.stringify(DEFAULTS)),
+      VF: { R:{tr:'normal',tl:'normal',br:'normal',bl:'normal',center:'normal'}, L:{tr:'normal',tl:'normal',br:'normal',bl:'normal',center:'normal'} },
+      SENSST: Object.fromEntries(MODS2.map(m=>[m,{}])),
+      notes: '',
+    });
+    viewMode='form';
+    render();
+    showBackupToast('🔄 リセットしました');
+  }
+}
+
+// ── バックアップ機能（複数履歴対応） ──
+const BACKUP_KEY = 'neuro_exam_backups';
+const MAX_BACKUPS = 10;
+
+function getBackups(){
+  try { return JSON.parse(localStorage.getItem(BACKUP_KEY)||'[]'); }
+  catch(e){ return []; }
+}
+function saveBackups(list){
+  try { localStorage.setItem(BACKUP_KEY, JSON.stringify(list)); } catch(e){ console.warn(e); }
+}
+function saveBackup(){
+  try {
+    const title = summaryMemo.trim() || '';
+    const data = {
+      title,
+      D: JSON.parse(JSON.stringify(D)),
+      VF: { R: {...VF.R}, L: {...VF.L} },
+      SENSST: JSON.parse(JSON.stringify(SENSST)),
+      notes,
+      savedAt: new Date().toISOString(),
+    };
+    const list = getBackups();
+    list.unshift(data);
+    if(list.length > MAX_BACKUPS) list.splice(MAX_BACKUPS);
+    saveBackups(list);
+    showBackupToast('💾 バックアップ保存しました');
+    updateBackupStatus();
+  } catch(e){ console.warn('保存失敗:', e); }
+}
+
+// 状態を安全に適用する共通関数（viewModeは変更しない）
+function applyState(data){
+  // D: 全キーをDEFAULTSで初期化してからdataで上書き（参照はそのまま）
+  const newD = JSON.parse(JSON.stringify(DEFAULTS));
+  Object.keys(data.D||{}).forEach(k=>{ if(k in newD) newD[k] = data.D[k]; });
+  Object.keys(D).forEach(k=>delete D[k]);
+  Object.assign(D, newD);
+
+  // VF: 参照を維持しつつ中身を入れ替え
+  const vfDefault = {tr:'normal',tl:'normal',br:'normal',bl:'normal',center:'normal'};
+  Object.keys(VF.R).forEach(k=>delete VF.R[k]);
+  Object.assign(VF.R, {...vfDefault, ...(data.VF?.R||{})});
+  Object.keys(VF.L).forEach(k=>delete VF.L[k]);
+  Object.assign(VF.L, {...vfDefault, ...(data.VF?.L||{})});
+
+  // SENSST: 参照を維持しつつ中身を入れ替え
+  MODS2.forEach(m=>{
+    Object.keys(SENSST[m]).forEach(k=>delete SENSST[m][k]);
+    Object.assign(SENSST[m], JSON.parse(JSON.stringify(data.SENSST?.[m]||{})));
+  });
+
+  notes = data.notes || '';
+}
+
+function applyBackup(data){
+  applyState(data);
+  // サマリー表示中ならサマリーのまま再描画、そうでなければフォームへ
+  render();
+  showBackupToast('✅ 復元しました');
+}
+
+function showBackupHistory(){
+  const list = getBackups();
+  const old = document.getElementById('backup-modal');
+  if(old) old.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'backup-modal';
+  modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10000;display:flex;align-items:center;justify-content:center;';
+
+  const inner = document.createElement('div');
+  inner.style.cssText = 'background:var(--surface);border-radius:10px;width:min(520px,92vw);max-height:82vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.2);';
+
+  const header = `<div style="padding:12px 16px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:space-between;">
+    <span style="font-size:13px;font-weight:600;">バックアップ履歴</span>
+    <button onclick="document.getElementById('backup-modal').remove()" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;">×</button>
+  </div>`;
+
+  let body = '';
+  if(list.length===0){
+    body = '<div style="padding:24px;text-align:center;font-size:16px;color:var(--text3);">バックアップがありません。</div>';
+  } else {
+    body = '<div style="overflow-y:auto;flex:1;">' + list.map((d,i)=>{
+      const dt = new Date(d.savedAt).toLocaleString('ja-JP');
+      const title = d.title || '';
+      return `<div style="padding:9px 14px;border-bottom:.5px solid var(--border);">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;">
+          <input type="text" value="${title.replace(/"/g,'&quot;')}" placeholder="タイトルなし"
+            data-backup-title="${i}"
+            style="flex:1;font-size:16px;font-weight:500;padding:3px 6px;border:.5px solid var(--border);border-radius:4px;background:var(--surface2);color:var(--text);"
+            onchange="updateBackupTitle(${i},this.value)">
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <div style="flex:1;">
+            <div style="font-size:13px;color:var(--text3);">${dt}</div>
+          </div>
+          <button onclick="restoreFromHistory(${i})" style="font-size:15px;padding:4px 10px;background:var(--accent);color:#fff;border:none;border-radius:5px;cursor:pointer;white-space:nowrap;">復元</button>
+          <button onclick="deleteFromHistory(${i})" style="font-size:15px;padding:4px 8px;background:var(--surface2);border:.5px solid var(--border);border-radius:5px;cursor:pointer;color:var(--text2);">削除</button>
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  }
+
+  const footer = `<div style="padding:10px 16px;border-top:.5px solid var(--border);display:flex;justify-content:flex-end;">
+    <button onclick="document.getElementById('backup-modal').remove()" style="font-size:16px;padding:6px 14px;background:var(--surface2);border:.5px solid var(--border);border-radius:6px;cursor:pointer;color:var(--text2);">閉じる</button>
+  </div>`;
+
+  inner.innerHTML = header + body + footer;
+  modal.appendChild(inner);
+  modal.addEventListener('click', e=>{ if(e.target===modal) modal.remove(); });
+  document.body.appendChild(modal);
+}
+
+function updateBackupTitle(i, newTitle){
+  const list = getBackups();
+  if(!list[i]) return;
+  list[i].title = newTitle.trim();
+  saveBackups(list);
+}
+
+function restoreFromHistory(i){
+  const list = getBackups();
+  if(!list[i]) return;
+  const dt = new Date(list[i].savedAt).toLocaleString('ja-JP');
+  if(!confirm(`${dt} のバックアップを復元しますか？\n※ 現在の入力内容は上書きされます。`)) return;
+  document.getElementById('backup-modal')?.remove();
+  applyBackup(list[i]);
+}
+
+function deleteFromHistory(i){
+  if(!confirm('このバックアップを削除しますか？')) return;
+  const list = getBackups();
+  list.splice(i,1);
+  saveBackups(list);
+  showBackupHistory(); // 再描画
+  updateBackupStatus();
+}
+
+function updateBackupStatus(){
+  const el = document.getElementById('backup-status');
+  if(!el) return;
+  const list = getBackups();
+  if(list.length>0){
+    const dt = new Date(list[0].savedAt).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    el.textContent = `💾 ${dt}`;
+    el.style.color = 'rgba(255,255,255,.75)';
+  } else {
+    el.textContent = '未保存';
+    el.style.color = 'rgba(255,255,255,.4)';
+  }
+}
+
+function showBackupToast(msg){
+  let toast = document.getElementById('backup-toast');
+  if(!toast){
+    toast = document.createElement('div');
+    toast.id = 'backup-toast';
+    toast.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#333;color:#fff;padding:8px 16px;border-radius:6px;font-size:16px;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none;';
+    document.body.appendChild(toast);
+  }
+  toast.textContent = msg;
+  toast.style.opacity = '1';
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(()=>{ toast.style.opacity='0'; }, 2500);
+  updateBackupStatus();
+}
+
+render();
+updateBackupStatus();
+// ヘッダー高さをCSS変数に設定（タブのstickyオフセット用）
+function updateHeaderHeight(){
+  const h = document.getElementById('header');
+  if(h) document.documentElement.style.setProperty('--header-h', h.offsetHeight+'px');
+}
+updateHeaderHeight();
+window.addEventListener('resize', updateHeaderHeight);
+</script>
+</body>
+</html>
